@@ -47,27 +47,27 @@ ALL_TARGETS += imagewmark
 # == install ==
 install:
 	$(QGEN)
-	mkdir -p $(BINDIR) $(PRJDIR) $(PRJDIR)/src $(PRJDIR)/cxx $(PRJDIR)/doc $(PREFIX)/share/man/man1
-	cp -Pp imagewmark $(PRJDIR)
-	bash version.sh -bake > $(PRJDIR)/version.sh
-	cp -Pp src/*.py $(PRJDIR)/src
-	cp -Pp cxx/cornersync cxx/peaks2grid cxx/imagewmark cxx/wmops $(PRJDIR)/cxx
-	cp -Pp doc/imagewmark.1 doc/imagewmark-arch.html $(PRJDIR)/doc
-	ln -sf ../../../$(LIBEXEC)/doc/imagewmark.1 $(PREFIX)/share/man/man1/imagewmark-$(PKGVERSION).1
-	ln -sf imagewmark-$(PKGVERSION).1 $(PREFIX)/share/man/man1/imagewmark.1
-	ln -sf ../$(LIBEXEC)/imagewmark $(BINDIR)/imagewmark-$(PKGVERSION)
-	ln -sf imagewmark-$(PKGVERSION) $(BINDIR)/imagewmark
+	mkdir -p $(DESTDIR)$(BINDIR) $(DESTDIR)$(PRJDIR) $(DESTDIR)$(PRJDIR)/src $(DESTDIR)$(PRJDIR)/cxx $(DESTDIR)$(PRJDIR)/doc $(DESTDIR)$(PREFIX)/share/man/man1
+	cp -Pp imagewmark $(DESTDIR)$(PRJDIR)
+	bash version.sh -bake > $(DESTDIR)$(PRJDIR)/version.sh
+	cp -Pp src/*.py $(DESTDIR)$(PRJDIR)/src
+	cp -Pp cxx/cornersync cxx/peaks2grid cxx/imagewmark cxx/wmops $(DESTDIR)$(PRJDIR)/cxx
+	cp -Pp doc/imagewmark.1 doc/imagewmark-arch.html $(DESTDIR)$(PRJDIR)/doc
+	ln -sf ../../../$(LIBEXEC)/doc/imagewmark.1 $(DESTDIR)$(PREFIX)/share/man/man1/imagewmark-$(PKGVERSION).1
+	ln -sf imagewmark-$(PKGVERSION).1 $(DESTDIR)$(PREFIX)/share/man/man1/imagewmark.1
+	ln -sf ../$(LIBEXEC)/imagewmark $(DESTDIR)$(BINDIR)/imagewmark-$(PKGVERSION)
+	ln -sf imagewmark-$(PKGVERSION) $(DESTDIR)$(BINDIR)/imagewmark
 uninstall:
 	$(QGEN)
-	test "$$(readlink $(BINDIR)/imagewmark)" != "imagewmark-$(PKGVERSION)" \
-	|| rm -f $(BINDIR)/imagewmark $(PREFIX)/share/man/man1/imagewmark.1
-	test "$$(readlink -f $(BINDIR)/imagewmark-$(PKGVERSION))" != "$$(readlink -f $(PRJDIR)/imagewmark)" \
-	|| rm -f $(BINDIR)/imagewmark-$(PKGVERSION) $(PREFIX)/share/man/man1/imagewmark-$(PKGVERSION).1
-	rm -rf $(PRJDIR)
+	test "$$(readlink $(DESTDIR)$(BINDIR)/imagewmark)" != "imagewmark-$(PKGVERSION)" \
+	|| rm -f $(DESTDIR)$(BINDIR)/imagewmark $(DESTDIR)$(PREFIX)/share/man/man1/imagewmark.1
+	test "$$(readlink -f $(DESTDIR)$(BINDIR)/imagewmark-$(PKGVERSION))" != "$$(readlink -f $(DESTDIR)$(PRJDIR)/imagewmark)" \
+	|| rm -f $(DESTDIR)$(BINDIR)/imagewmark-$(PKGVERSION) $(DESTDIR)$(PREFIX)/share/man/man1/imagewmark-$(PKGVERSION).1
+	rm -rf $(DESTDIR)$(PRJDIR)
 
 # == installcheck ==
 # verify that the installed imagewmark can process WMs
-INSTALLED_IMAGEWMARK := $(PRJDIR)/imagewmark
+INSTALLED_IMAGEWMARK := $(DESTDIR)$(PRJDIR)/imagewmark
 installcheck:
 	@$(eval TDIR != mktemp --tmpdir -d iwm.XXXXXX)
 	$(QGEN)
