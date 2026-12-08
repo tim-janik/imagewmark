@@ -8,6 +8,8 @@ test "_${1-}" = _-x && { shift ; set -x ; }
 # Photos: Kodak, BSDS500, Urban100, DIV2K, exif-samples (CC BY-SA 4.0),
 # metadata-extractor-images (free to use).
 # Sources are only ever downscaled.
+# Patterns: flat areas, checkerboard, stripes, grids, shapes, gradients,
+# plasma, noise and our simple SVG, generated with ImageMagick.
 
 SRCDIR="$(dirname "$0")"
 IMAGEDIR="$SRCDIR/images"
@@ -46,35 +48,45 @@ die() { echo "$0: $*" >&2; exit 1; }
 usage()
 {
   cat <<EOF
-Usage: $0 [--fetch] [--clean] [--purge]
+Usage: $0 [--all | --fetch | --generate] [--clean] [--purge]
 
-Fetch the CI image collection into:
+Fetch and/or generate the CI image collection in:
   $IMAGEDIR
 
 Options:
-  --fetch     Fetch photo images from GitHub (default)
+  --all       Fetch photos and generate patterns (default)
+  --fetch     Fetch photo images from GitHub
+  --generate  Generate synthetic pattern images
   --clean     Remove existing images
   --purge     Remove the download cache
   --help      Show this help
 
-With no options, images are fetched. --clean and --purge used alone only
-remove their files; combine them with --fetch to download again.
+Without a set option, --clean and --purge only remove their files.
+Use --clean with --fetch or --generate to validate one set in isolation.
 EOF
 }
 
 CLEAN=
 PURGE=
 FETCH=
+GENERATE=
+SELECTED=
 for arg in "$@"; do
   case "$arg" in
-    --fetch)	FETCH=1 ;;
+    --all)	FETCH=1; GENERATE=1; SELECTED=1 ;;
+    --fetch)	FETCH=1; SELECTED=1 ;;
+    --generate)	GENERATE=1; SELECTED=1 ;;
     --clean)	CLEAN=1 ;;
     --purge)	PURGE=1 ;;
     --help|-h)	usage; exit 0 ;;
     *)		usage >&2; die "unknown option: $arg" ;;
   esac
 done
-test -n "$FETCH$CLEAN$PURGE" || FETCH=1
+if test -z "$SELECTED" && test -z "$CLEAN$PURGE"; then
+  FETCH=1
+  GENERATE=1
+  SELECTED=1
+fi
 
 mkdir -p "$IMAGEDIR"
 if test -n "$CLEAN"; then
@@ -84,6 +96,9 @@ fi
 if test -n "$PURGE"; then
   rm -rf "$CACHEDIR"
   echo "Purged:  $CACHEDIR"
+fi
+if test -z "$SELECTED"; then
+  exit 0
 fi
 
 command -v convert >/dev/null || die "missing tool: convert"
@@ -139,6 +154,92 @@ add_mdata()
   prepare "$ME_BASE/$1" "$2" "metadata-extractor-$3"
 }
 
+make_image()
+{
+  local out=$1 geometry=$2
+  shift 2
+  local dst="$IMAGEDIR/$out"
+  if test -s "$dst"; then
+    return
+  fi
+  echo "  GENERATE $out"
+  local tmp="$dst.tmp.${dst##*.}"
+  convert -size "$geometry" "$@" "$tmp"
+  mv "$tmp" "$dst"
+}
+
+make_checker()
+{
+  local out=$1 geometry=$2 cell=$3
+  local w=${geometry%x*} h=${geometry#*x}
+  local draws="" x y
+  for (( y=0; y<h; y+=cell )); do
+    for (( x=0; x<w; x+=cell )); do
+      if (( ((x / cell) + (y / cell)) % 2 )); then
+        draws+="rectangle $x,$y $((x + cell - 1)),$((y + cell - 1)) "
+      fi
+    done
+  done
+  make_image "$out" "$geometry" xc:white -fill black -draw "$draws"
+}
+
+make_stripes()
+{
+  local out=$1 geometry=$2 width=$3 dir=$4
+  local w=${geometry%x*} h=${geometry#*x}
+  local draws="" i
+  if test "$dir" = v; then
+    for (( i=0; i<w; i+=2 * width )); do
+      draws+="rectangle $i,0 $((i + width - 1)),$((h - 1)) "
+    done
+  else
+    for (( i=0; i<h; i+=2 * width )); do
+      draws+="rectangle 0,$i $((w - 1)),$((i + width - 1)) "
+    done
+  fi
+  make_image "$out" "$geometry" xc:white -fill black -draw "$draws"
+}
+
+make_grid()
+{
+  local out=$1 geometry=$2 step=$3 width=$4
+  local w=${geometry%x*} h=${geometry#*x}
+  local draws="" i
+  for (( i=0; i<w; i+=step )); do
+    draws+="rectangle $i,0 $((i + width - 1)),$((h - 1)) "
+  done
+  for (( i=0; i<h; i+=step )); do
+    draws+="rectangle 0,$i $((w - 1)),$((i + width - 1)) "
+  done
+  make_image "$out" "$geometry" xc:white -fill black -draw "$draws"
+}
+
+make_shapes()
+{
+  local out=$1 size=$2
+  local half=$((size / 2)) quarter=$((size / 4)) three=$((size * 3 / 4)) stroke=$((size / 128))
+  make_image "$out" "${size}x${size}" xc:white \
+	     -fill '#3264cc' -draw "circle $half,$half $half,$quarter" \
+	     -fill '#cc3232' -draw "rectangle $quarter,$three $three,$((size * 7 / 8))" \
+	     -fill none -stroke '#111111' -strokewidth "$stroke" \
+	     -draw "line 0,0 $((size - 1)),$((size - 1)) polygon $half,0 $((size - 1)),$((size - 1)) $((size - 1)),0"
+}
+
+make_svg()
+{
+  local out=$1
+  local dst="$IMAGEDIR/$out"
+  if test -s "$dst"; then
+    return
+  fi
+  echo "  GENERATE $out"
+  local tmp="$dst.tmp.${dst##*.}"
+  # example01.svg is 400x400: render it at 2x density instead of upscaling a raster
+  convert -density 192 "$SRCDIR/example01.svg" \
+	  -background white -alpha remove -alpha off "$tmp"
+  mv "$tmp" "$dst"
+}
+
 if test -n "$FETCH"; then
   # 24 Kodak images, 768x512 natively.
   for i in {01..24}; do
@@ -186,6 +287,38 @@ if test -n "$FETCH"; then
   add_mdata "png/Issue%20280%20%28dotnet%29.png" 640 "Issue_280.png"
   add_mdata "tif/Issue%20151.tif" 960 "Issue_151.tif"
   add_mdata "tif/Epson%20PerfectionV800.tiff" 1200 "Epson_PerfectionV800.tiff"
+fi
+
+if test -n "$GENERATE"; then
+  # Generated patterns: flat areas, checkerboards, stripes, grids, shapes,
+  # gradients, plasma, noise and the example SVG.
+  make_image synthetic-flat-black-512.png 512x512 xc:black
+  make_image synthetic-flat-white-640.png 640x640 xc:white
+  make_image synthetic-flat-gray-768.png 768x768 xc:gray50
+  make_image synthetic-half-1024.png 1024x1024 xc:white -fill black -draw 'rectangle 0,0 511,1023'
+  make_image synthetic-quarters-1200.png 1200x1200 xc:white \
+	     -fill '#cc3232' -draw 'rectangle 0,0 599,599' \
+	     -fill '#3232cc' -draw 'rectangle 600,0 1199,599' \
+	     -fill '#32cc32' -draw 'rectangle 0,600 599,1199' \
+	     -fill '#cccc32' -draw 'rectangle 600,600 1199,1199'
+
+  make_checker synthetic-checker-512-32.png 512x512 32
+  make_checker synthetic-checker-960-16.png 960x960 16
+
+  make_stripes synthetic-stripes-h-640-16.png 640x640 16 h
+  make_stripes synthetic-stripes-v-1200-64.png 1200x1200 64 v
+
+  make_grid synthetic-grid-768-64.png 768x768 64 8
+  make_shapes synthetic-shapes-540.png 540
+  make_svg synthetic-svg-800.png
+
+  make_image synthetic-gradient-512.png 512x512 gradient:white-black
+  make_image synthetic-gradient-768.png 768x768 radial-gradient:white-black
+  make_image synthetic-gradient-1024.png 1024x1024 gradient:black-white
+  make_image synthetic-plasma-768.png 768x768 -seed 1 plasma:fractal
+  make_image synthetic-plasma-1024.png 1024x1024 -seed 1 plasma:fractal
+  make_image synthetic-noise-512.png 512x512 -seed 1 xc:gray +noise Random
+  make_image synthetic-noise-1024.png 1024x1024 -seed 1 xc:gray +noise Random
 fi
 
 echo
