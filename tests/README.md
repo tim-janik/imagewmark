@@ -28,6 +28,11 @@ time nice make -C /tmp/iwmtest/ -j`nproc`
 xdg-open /tmp/iwmtest/report.pdf
 ```
 
+## CI test images
+
+The `fetch-images.sh` script gathers images from Github sources, suitable as
+test suite images, plus some test patterns into `tests/images/`.
+
 ## Inspecting results.txt
 
 The `results.txt` file lists every extraction result with the filename, highest
