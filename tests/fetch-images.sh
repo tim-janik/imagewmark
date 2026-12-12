@@ -10,7 +10,8 @@ test "_${1-}" = _-x && { shift ; set -x ; }
 # Sources are only ever downscaled.
 # Patterns: flat areas, checkerboard, stripes, grids, shapes, gradients,
 # plasma, noise and our simple SVG, generated with ImageMagick.
-# CI uses 32 images to keep test runs fast: every image is at least 500px
+# Tricky formats: a 16-bit RGBA TIFF cutout with Adobe RGB ICC profile and a
+# CMYK JPEG.
 # wide and high, and at most one image is larger than 1200px.
 
 SRCDIR="$(dirname "$0")"
@@ -101,21 +102,24 @@ fetch()
     return
   fi
   echo "  FETCH   ${file##*/}"
-  curl -fL --retry 3 --retry-delay 2 --connect-timeout 30 -o "$file.tmp" "$url"
+  curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 30 -o "$file.tmp" "$url"
   mv "$file.tmp" "$file"
 }
 
 prepare()
 {
   local url=$1 target=$2 name=$3
-  local src="$CACHEDIR/$name"
+  shift 3 # extra arguments go to convert, only used for resized sources
+  local stem=${name%.*} ext=${name##*.}
+  local src="$CACHEDIR/$stem.${url##*.}"
   fetch "$url" "$src"
   # never upscale: cap the long edge at the native source resolution
   local native size
   native=$(identify -format '%[fx:max(w,h)]' "${src}[0]")
   size=$target
   (( size > native )) && size=$native
-  local stem=${name%.*} ext=${name##*.}
+  # unchanged copies keep the source format, so use its extension
+  (( size < native )) || ext=${src##*.}
   local dst="$IMAGEDIR/$stem-$size.$ext"
   if test -s "$dst"; then
     return
@@ -123,7 +127,7 @@ prepare()
   local tmp="$IMAGEDIR/$stem-$size.tmp.$ext"
   if (( size < native )); then
     echo "  RESIZE  ${dst##*/}"
-    convert "$src" -resize "${size}x${size}" -quality 92 "$tmp"
+    convert "$src" -resize "${size}x${size}" -quality 92 "$@" "$tmp"
   else
     echo "  KEEP    ${dst##*/}"
     cp "$src" "$tmp"
@@ -138,7 +142,7 @@ add_exif()
 
 add_mdata()
 {
-  prepare "$ME_BASE/$1" "$2" "metadata-extractor-$3"
+  prepare "$ME_BASE/$1" "$2" "metadata-extractor-$3" "${@:4}"
 }
 
 make_image()
@@ -230,7 +234,7 @@ make_svg()
 if test -n "$FETCH"; then
   # 5 Kodak images, 768x512 natively, including two portrait photos.
   for i in 01 04 11 17 24; do
-    prepare "$KODAK_BASE/PhotoCD_PCD0992/$i.png" 768 "kodak-$i.jpg"
+    prepare "$KODAK_BASE/PhotoCD_PCD0992/$i.png" 768 "kodak-$i.png"
   done
 
   # 5 Urban100 images, 1024 or 960 on the long edge.
@@ -253,6 +257,11 @@ if test -n "$FETCH"; then
   add_mdata "webp/Nikon%20Coolpix%20P7000.webp" 1200 "Nikon_Coolpix_P7000.webp"
   add_mdata "tif/Issue%20151.tif" 960 "Issue_151.tif"
   add_mdata "png/Issue%20356%20%28dotnet%29.png" 1024 "Issue_356.png"
+
+  # Tricky formats: a cutout with transparent background and Adobe RGB profile
+  # as 16-bit RGBA TIFF, and a CMYK JPEG.
+  add_mdata "png/Issue%20195%20%28dotnet%29.png" 1200 "Issue_195-rgba16-adobergb.tif" -depth 16 -compress zip
+  prepare "$DIV2K_BASE/DIV2K_valid_HR/0823.jpeg" 1024 "div2k-0823-cmyk.jpg" -colorspace CMYK
 fi
 
 if test -n "$GENERATE"; then
