@@ -10,7 +10,8 @@ test "_${1-}" = _-x && { shift ; set -x ; }
 # Sources are only ever downscaled.
 # Patterns: flat areas, checkerboard, stripes, grids, shapes, gradients,
 # plasma, noise and our simple SVG, generated with ImageMagick.
-# CI uses 32 images to keep test runs fast: every image is at least 500px
+# Tricky formats: a 16-bit RGBA TIFF cutout with Adobe RGB ICC profile and a
+# CMYK JPEG.
 # wide and high, and at most one image is larger than 1200px.
 
 SRCDIR="$(dirname "$0")"
@@ -256,6 +257,11 @@ if test -n "$FETCH"; then
   add_mdata "webp/Nikon%20Coolpix%20P7000.webp" 1200 "Nikon_Coolpix_P7000.webp"
   add_mdata "tif/Issue%20151.tif" 960 "Issue_151.tif"
   add_mdata "png/Issue%20356%20%28dotnet%29.png" 1024 "Issue_356.png"
+
+  # Tricky formats: a cutout with transparent background and Adobe RGB profile
+  # as 16-bit RGBA TIFF, and a CMYK JPEG.
+  add_mdata "png/Issue%20195%20%28dotnet%29.png" 1200 "Issue_195-rgba16-adobergb.tif" -depth 16 -compress zip
+  prepare "$DIV2K_BASE/DIV2K_valid_HR/0823.jpeg" 1024 "div2k-0823-cmyk.jpg" -colorspace CMYK
 fi
 
 if test -n "$GENERATE"; then
