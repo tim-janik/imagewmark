@@ -152,20 +152,20 @@ def main():
   eprint ("adding Makefile:", outmk)
   with open (inmk, 'r+', encoding='utf-8') as src, open (outmk, 'w', encoding='utf-8') as dst:
     content = src.read()
-    content = re.sub (r'^SEED\s*\?=.*', f'SEED := {args.seed}', content, 0, re.M)
-    content = re.sub (r'^SRCDIR\s*\?=.*', f'SRCDIR := {SRCDIR}', content, 0, re.M)
+    content = re.sub (r'^SEED\s*\?=.*', f'SEED := {args.seed}', content, flags = re.M)
+    content = re.sub (r'^SRCDIR\s*\?=.*', f'SRCDIR := {SRCDIR}', content, flags = re.M)
     if args.imagewmark is not None:
-      content = re.sub (r'^IMAGEWMARK\s*\?=.*', f'IMAGEWMARK := {args.imagewmark}', content, 0, re.M)
+      content = re.sub (r'^IMAGEWMARK\s*\?=.*', f'IMAGEWMARK := {args.imagewmark}', content, flags = re.M)
     if args.strength is not None:
-      content = re.sub (r'^STRENGTH\s*\?=.*', f'STRENGTH := {args.strength}', content, 0, re.M)
-    content = re.sub (r'^WITHOUT_ORIGINAL\s*\?=.*', f'WITHOUT_ORIGINAL := {str (args.without_original).lower()}', content, 0, re.M)
-    content = re.sub (r'^CORNERSYNC_MODE\s*\?=.*', f'CORNERSYNC_MODE := {str (args.cornersync).lower()}', content, 0, re.M)
+      content = re.sub (r'^STRENGTH\s*\?=.*', f'STRENGTH := {args.strength}', content, flags = re.M)
+    content = re.sub (r'^WITHOUT_ORIGINAL\s*\?=.*', f'WITHOUT_ORIGINAL := {str (args.without_original).lower()}', content, flags = re.M)
+    content = re.sub (r'^CORNERSYNC_MODE\s*\?=.*', f'CORNERSYNC_MODE := {str (args.cornersync).lower()}', content, flags = re.M)
     if args.attacks == 'all' or args.attacks == 'extended':
-      content = re.sub (r'^ATTACKS\s*\?=.*', 'ATTACKS = $(DEFAULT_ATTACKS) $(EXTENDED_ATTACKS)', content, 0, re.M)
+      content = re.sub (r'^ATTACKS\s*\?=.*', 'ATTACKS = $(DEFAULT_ATTACKS) $(EXTENDED_ATTACKS)', content, flags = re.M)
     elif args.attacks == 'default':
-      content = re.sub (r'^ATTACKS\s*\?=.*', 'ATTACKS = $(DEFAULT_ATTACKS)', content, 0, re.M)
+      content = re.sub (r'^ATTACKS\s*\?=.*', 'ATTACKS = $(DEFAULT_ATTACKS)', content, flags = re.M)
     else:
-      content = re.sub (r'^ATTACKS\s*\?=.*', f'ATTACKS = { " ".join (args.attacks.split (",")) }', content, 0, re.M)
+      content = re.sub (r'^ATTACKS\s*\?=.*', f'ATTACKS = { " ".join (args.attacks.split (",")) }', content, flags = re.M)
     if args.preserve_sizes:
       content = re.sub (r'^(DEFAULT_ATTACKS\s*\+=\s*j90randomsizej80g)', r'# \1', content, flags=re.M)
     dst.write (content)
