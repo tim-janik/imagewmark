@@ -108,6 +108,7 @@ fetch()
 prepare()
 {
   local url=$1 target=$2 name=$3
+  shift 3 # extra arguments go to convert, only used for resized sources
   local stem=${name%.*} ext=${name##*.}
   local src="$CACHEDIR/$stem.${url##*.}"
   fetch "$url" "$src"
@@ -125,7 +126,7 @@ prepare()
   local tmp="$IMAGEDIR/$stem-$size.tmp.$ext"
   if (( size < native )); then
     echo "  RESIZE  ${dst##*/}"
-    convert "$src" -resize "${size}x${size}" -quality 92 "$tmp"
+    convert "$src" -resize "${size}x${size}" -quality 92 "$@" "$tmp"
   else
     echo "  KEEP    ${dst##*/}"
     cp "$src" "$tmp"
@@ -140,7 +141,7 @@ add_exif()
 
 add_mdata()
 {
-  prepare "$ME_BASE/$1" "$2" "metadata-extractor-$3"
+  prepare "$ME_BASE/$1" "$2" "metadata-extractor-$3" "${@:4}"
 }
 
 make_image()
