@@ -101,7 +101,7 @@ fetch()
     return
   fi
   echo "  FETCH   ${file##*/}"
-  curl -fL --retry 3 --retry-delay 2 --connect-timeout 30 -o "$file.tmp" "$url"
+  curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 30 -o "$file.tmp" "$url"
   mv "$file.tmp" "$file"
 }
 
