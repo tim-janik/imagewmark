@@ -64,6 +64,14 @@ jobs:
       run: |
         tests/gen-tests-mk -c -O test-run tests/images &&
         make -C test-run -w -j"$(nproc)"
+    - name: Check regression thresholds
+      env: { EXPECT_INPUTS: 34, MIN_MATCH: 87.4 } # Baseline: 34 inputs, 88.2% Match
+      run: |
+        sed '/^---$/q' test-run/report.md >> "$GITHUB_STEP_SUMMARY"
+        inputs=$(sed -n 's/^Total input files: //p' test-run/report.md)
+        match=$(sed -nE 's/^\| \*\*Average:\*\*.* \*\*([0-9.]+)%\*\* \|$/\1/p' test-run/report.md)
+        echo "Input files: $inputs (expected $EXPECT_INPUTS), Average Match: $match% (min $MIN_MATCH%)"
+        test "$inputs" = "$EXPECT_INPUTS" && awk -v m="$match" -v min="$MIN_MATCH" 'BEGIN { exit !(m != "" && m >= min) }'
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
       with:
