@@ -2,14 +2,13 @@
 all:	# default target
 
 SHELL		:= /bin/bash -o pipefail
-version_info	!= grep -xm1 '^v\?[0-9][^$$]*' .version || git archive HEAD .version | tar -xOf -
-TAG		:= $(word 1, $(version_info))
+version_info	!= bash version.sh
+version		:= $(word 1, $(version_info))
 version_date	:= $(wordlist 2, 4, $(version_info))
-version		 = $(patsubst v%,%,$(TAG))
 version_bits	 = $(subst _, , $(subst -, , $(subst ., , $(version))))
 PKGVERSION	 = $(word 1, $(version_bits)).$(word 2, $(version_bits))
 ifeq ($(and $(word 3, $(version_bits)),$(word 4, $(version_info))),)
-$(error Missing version information, need git describe or .version)
+$(error Missing version information, need git describe or version.sh)
 endif
 ALL_TARGETS	:=
 Q		:= $(if $(findstring 1, $(V)),, @)
@@ -48,27 +47,27 @@ ALL_TARGETS += imagewmark
 # == install ==
 install:
 	$(QGEN)
-	mkdir -p $(BINDIR) $(PRJDIR) $(PRJDIR)/src $(PRJDIR)/cxx $(PRJDIR)/doc $(PREFIX)/share/man/man1
-	cp -Pp imagewmark $(PRJDIR)
-	echo '$(version_info)' > $(PRJDIR)/.version
-	cp -Pp src/*.py $(PRJDIR)/src
-	cp -Pp cxx/cornersync cxx/peaks2grid cxx/imagewmark cxx/wmops $(PRJDIR)/cxx
-	cp -Pp doc/imagewmark.1 doc/imagewmark-arch.html $(PRJDIR)/doc
-	ln -sf ../../../$(LIBEXEC)/doc/imagewmark.1 $(PREFIX)/share/man/man1/imagewmark-$(PKGVERSION).1
-	ln -sf imagewmark-$(PKGVERSION).1 $(PREFIX)/share/man/man1/imagewmark.1
-	ln -sf ../$(LIBEXEC)/imagewmark $(BINDIR)/imagewmark-$(PKGVERSION)
-	ln -sf imagewmark-$(PKGVERSION) $(BINDIR)/imagewmark
+	mkdir -p $(DESTDIR)$(BINDIR) $(DESTDIR)$(PRJDIR) $(DESTDIR)$(PRJDIR)/src $(DESTDIR)$(PRJDIR)/cxx $(DESTDIR)$(PRJDIR)/doc $(DESTDIR)$(PREFIX)/share/man/man1
+	cp -Pp imagewmark $(DESTDIR)$(PRJDIR)
+	bash version.sh -bake > $(DESTDIR)$(PRJDIR)/version.sh
+	cp -Pp src/*.py $(DESTDIR)$(PRJDIR)/src
+	cp -Pp cxx/cornersync cxx/peaks2grid cxx/imagewmark cxx/wmops $(DESTDIR)$(PRJDIR)/cxx
+	cp -Pp doc/imagewmark.1 doc/imagewmark-arch.html $(DESTDIR)$(PRJDIR)/doc
+	ln -sf ../../../$(LIBEXEC)/doc/imagewmark.1 $(DESTDIR)$(PREFIX)/share/man/man1/imagewmark-$(PKGVERSION).1
+	ln -sf imagewmark-$(PKGVERSION).1 $(DESTDIR)$(PREFIX)/share/man/man1/imagewmark.1
+	ln -sf ../$(LIBEXEC)/imagewmark $(DESTDIR)$(BINDIR)/imagewmark-$(PKGVERSION)
+	ln -sf imagewmark-$(PKGVERSION) $(DESTDIR)$(BINDIR)/imagewmark
 uninstall:
 	$(QGEN)
-	test "$$(readlink $(BINDIR)/imagewmark)" != "imagewmark-$(PKGVERSION)" \
-	|| rm -f $(BINDIR)/imagewmark $(PREFIX)/share/man/man1/imagewmark.1
-	test "$$(readlink -f $(BINDIR)/imagewmark-$(PKGVERSION))" != "$$(readlink -f $(PRJDIR)/imagewmark)" \
-	|| rm -f $(BINDIR)/imagewmark-$(PKGVERSION) $(PREFIX)/share/man/man1/imagewmark-$(PKGVERSION).1
-	rm -rf $(PRJDIR)
+	test "$$(readlink $(DESTDIR)$(BINDIR)/imagewmark)" != "imagewmark-$(PKGVERSION)" \
+	|| rm -f $(DESTDIR)$(BINDIR)/imagewmark $(DESTDIR)$(PREFIX)/share/man/man1/imagewmark.1
+	test "$$(readlink -f $(DESTDIR)$(BINDIR)/imagewmark-$(PKGVERSION))" != "$$(readlink -f $(DESTDIR)$(PRJDIR)/imagewmark)" \
+	|| rm -f $(DESTDIR)$(BINDIR)/imagewmark-$(PKGVERSION) $(DESTDIR)$(PREFIX)/share/man/man1/imagewmark-$(PKGVERSION).1
+	rm -rf $(DESTDIR)$(PRJDIR)
 
 # == installcheck ==
 # verify that the installed imagewmark can process WMs
-INSTALLED_IMAGEWMARK := $(PRJDIR)/imagewmark
+INSTALLED_IMAGEWMARK := $(DESTDIR)$(PRJDIR)/imagewmark
 installcheck:
 	@$(eval TDIR != mktemp --tmpdir -d iwm.XXXXXX)
 	$(QGEN)
@@ -79,21 +78,21 @@ installcheck:
 	$Q rm -r $(TDIR)
 
 # == dist ==
-# DIST_VERSION overrides the release version, e.g. a nightly tag plus -g<hash>; dist bakes it into .version.
+# DIST_VERSION overrides the release version, e.g. a nightly tag plus -g<hash>; dist bakes it into version.sh.
 dist:
-	$(eval TAG := $(or $(DIST_VERSION),$(TAG)))
-	$(eval version_info := $(TAG) $(version_date))
+	$(eval version := $(patsubst v%,%,$(or $(DIST_VERSION),$(version))))
 	$(eval distname := imagewmark-$(version))
 	$(QECHO) MAKE $(distname).tar.zst
 	$Q git describe --dirty | grep -qve -dirty || echo -e "#\n# $@: WARNING: working tree is dirty\n#"
-	$Q rm -r -f artifacts/ && mkdir -p artifacts/ && echo '$(version_info)' > artifacts/.version
+	$Q rm -r -f artifacts/ && mkdir -p artifacts/ && bash version.sh -bake '$(DIST_VERSION)' > artifacts/version.sh && chmod +x artifacts/version.sh
 	$Q # Generate ChangeLog with ^^-prefixed records. Tab-indent commit bodies, kill whitespaces and multi-newlines
 	$Q git log --abbrev=13 --date=short --first-parent HEAD	\
 		--pretty='^^%ad  %an 	# %h%n%n%B%n'		>  artifacts/ChangeLog \
 	&& sed 's/^/	/; s/^	^^// ; s/[[:space:]]\+$$// '	-i artifacts/ChangeLog \
 	&& sed '/^\s*$$/{ N; /^\s*\n\s*$$/D }'			-i artifacts/ChangeLog
 	$Q # Generate and compress artifacts/*.tar.zst
-	$Q git archive --prefix=$(distname)/ --add-file artifacts/ChangeLog --add-file artifacts/.version -o artifacts/$(distname).tar HEAD ':!.version'
+	$Q git archive --prefix=$(distname)/ --add-file artifacts/ChangeLog --add-file artifacts/version.sh -o artifacts/$(distname).tar HEAD ':!version.sh'
+	$Q rm artifacts/version.sh
 	$Q zstd --ultra -22 --rm artifacts/$(distname).tar && ls -lh artifacts/$(distname).tar.zst
 	$Q echo "Archive ready: artifacts/$(distname).tar.zst" | sed '1h; 1s/./=/g; 1p; 1x; $$p; $$x'
 CLEANDIRS += artifacts/
@@ -110,10 +109,11 @@ distcheck: dist
 	&& cd $$T/$(distname) \
 	&& $(MAKE) all -j$$(nproc) \
 	&& $(MAKE) check -j$$(nproc) \
-	&& test "$$(./imagewmark --version)" = "ImageWMark $(patsubst v%,%,$(version_info))" \
+	&& test "$$(./imagewmark --version)" = "ImageWMark $(version)" \
 	&& $(MAKE) PREFIX=$$T/inst install \
 	&& $(MAKE) PREFIX=$$T/inst installcheck \
-	&& test "$$($$T/inst/bin/imagewmark --version)" = "ImageWMark $(patsubst v%,%,$(version_info))" \
+	&& test "$$($$T/inst/bin/imagewmark --version)" = "ImageWMark $(version)" \
+	&& test "$$(python3 $$T/inst/$(LIBEXEC)/src/imagewmark.py --version)" = "ImageWMark $(version)" \
 	&& $(MAKE) PREFIX=$$T/inst uninstall \
 	&& test ! -e $$T/inst/bin/imagewmark \
 	&& test ! -e $$T/inst/$(LIBEXEC) \
@@ -161,7 +161,7 @@ check: tests/check-wmops-rand
 
 # == check ==
 FLAT_IMAGE_CHECKS := $(addprefix tests/check-flat-images-,black gray white)
-$(FLAT_IMAGE_CHECKS): tests/check-flat-images-%: .version imagewmark cxx/wmops cxx/peaks2grid cxx/cornersync tests/check-flat-images.py
+$(FLAT_IMAGE_CHECKS): tests/check-flat-images-%: version.sh imagewmark cxx/wmops cxx/peaks2grid cxx/cornersync tests/check-flat-images.py
 	$Q python3 tests/check-flat-images.py FlatImageTest.test_$*
 	$(QOK)
 tests/check-flat-images: $(FLAT_IMAGE_CHECKS)
