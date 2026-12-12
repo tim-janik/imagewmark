@@ -9,3 +9,5 @@ fails.*
 flat.*
 *.svg
 old/
+images/
+images-cache/

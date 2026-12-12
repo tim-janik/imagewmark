@@ -1,0 +1,75 @@
+# This Source Code Form is licensed MPL-2.0: http://mozilla.org/MPL/2.0
+
+# Linting: xclip -sel c < .github/workflows/image-tests.yml # https://rhysd.github.io/actionlint/
+
+name: Image-Tests
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # Times in UTC
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: false }
+
+env:
+  TZ: UTC
+  LC_ALL: C
+
+jobs:
+  New-Commit:
+    runs-on: ubuntu-latest
+    outputs:
+      run: '${{ steps.gate.outputs.run }}'
+    steps:
+    - { uses: actions/checkout@v7, with: { fetch-depth: 1 } }
+    - name: Check HEAD age
+      id: gate
+      run: |
+        run=false
+        if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]] || (( $(date +%s) - $(git log -1 --format=%ct) < 25 * 60 * 60 )); then
+          run=true
+        fi
+        echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  Image-Tests:
+    needs: [ New-Commit ]
+    if: ${{ needs.New-Commit.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+    - { uses: actions/checkout@v7, with: { fetch-depth: 0, fetch-tags: true, persist-credentials: false } }
+    - run: git fetch --force --tags     # Fix actions/checkout#290
+    - name: Install dependencies
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y \
+          build-essential pkg-config libgcrypt20-dev libopenimageio-dev \
+          libopencv-dev libvips-dev imagemagick librsvg2-bin fonts-dejavu-core \
+          pandoc texlive-latex-base texlive-latex-recommended \
+          texlive-fonts-recommended lmodern \
+          python3-numpy python3-scipy python3-matplotlib python3-imageio \
+          python3-opencv python3-skimage jq
+    - uses: actions/cache@v4
+      with:
+        path: tests/images-cache
+        key: image-tests-${{ hashFiles('tests/fetch-images.sh') }}
+    - name: Build Imagewmark
+      run: |
+        make -w all -j"$(nproc)"
+    - name: Fetch test images
+      run: |
+        tests/fetch-images.sh
+    - name: Run test suite
+      run: |
+        tests/gen-tests-mk -c -O test-run tests/images &&
+        make -C test-run -w -j"$(nproc)"
+    - uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() }}
+      with:
+        name: imagewmark-image-tests
+        path: |
+          test-run/report.*
+          test-run/results.txt
+          test-run/*.svg
+        if-no-files-found: warn
