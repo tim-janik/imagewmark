@@ -108,14 +108,16 @@ fetch()
 prepare()
 {
   local url=$1 target=$2 name=$3
-  local src="$CACHEDIR/$name"
+  local stem=${name%.*} ext=${name##*.}
+  local src="$CACHEDIR/$stem.${url##*.}"
   fetch "$url" "$src"
   # never upscale: cap the long edge at the native source resolution
   local native size
   native=$(identify -format '%[fx:max(w,h)]' "${src}[0]")
   size=$target
   (( size > native )) && size=$native
-  local stem=${name%.*} ext=${name##*.}
+  # unchanged copies keep the source format, so use its extension
+  (( size < native )) || ext=${src##*.}
   local dst="$IMAGEDIR/$stem-$size.$ext"
   if test -s "$dst"; then
     return
@@ -230,7 +232,7 @@ make_svg()
 if test -n "$FETCH"; then
   # 5 Kodak images, 768x512 natively, including two portrait photos.
   for i in 01 04 11 17 24; do
-    prepare "$KODAK_BASE/PhotoCD_PCD0992/$i.png" 768 "kodak-$i.jpg"
+    prepare "$KODAK_BASE/PhotoCD_PCD0992/$i.png" 768 "kodak-$i.png"
   done
 
   # 5 Urban100 images, 1024 or 960 on the long edge.
