@@ -172,7 +172,9 @@ Random::crypt_payload (vector<int>& bits, bool encrypt)
   unsigned char key[16];
   uint64_to_buffer (random(), key);
   uint64_to_buffer (random(), key + 8);
-  auto cipher = random.seed_cipher;
+
+  // Either: gcry_cipher_hd_t cipher; gcry_cipher_open (&cipher, GCRY_CIPHER_AES128, GCRY_CIPHER_MODE_ECB, 0)); ... gcry_cipher_close (cipher);
+  auto cipher = random.seed_cipher; // Or: just repurpose the now-unused seed_cipher
   random.die_on_error ("gcry_cipher_setkey", gcry_cipher_setkey (cipher, key, sizeof key));
 
   unsigned char block[16] = {};
