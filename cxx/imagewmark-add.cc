@@ -6,6 +6,8 @@
 #include <unistd.h>
 #include <limits.h>
 #include <libgen.h>
+#include <charconv>
+#include <cinttypes>
 #include <cstring>
 
 const char *argv0 = nullptr;
@@ -59,6 +61,25 @@ is_add_command (int argc, char *argv[])
   return found_add_cmd == true && !found_py;
 }
 
+static std::string
+payload_hex (const std::string &value, bool keyed)
+{
+  if (keyed && value.rfind ("serial:", 0) == 0) {
+    const auto begin = value.data() + strlen ("serial:");
+    const auto end = value.data() + value.size();
+    uint64_t serial;
+    const auto result = std::from_chars (begin, end, serial);
+    if (result.ec != std::errc() || result.ptr != end || *begin == '0')
+      die (1, "expected a positive decimal serial below 2^64 without leading zeros\n");
+    return string_printf ("%032" PRIx64, serial);
+  }
+  if (keyed && value.size() != 32)
+    die (1, "expected exactly 32 hex digits or serial:N after KEYFILE=\n");
+  if (value.empty() || value.find_first_not_of ("0123456789abcdefABCDEF") != std::string::npos)
+    die (1, "expected hex digits [a-fA-F0-9]+\n");
+  return value;
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -88,6 +109,17 @@ main (int argc, char *argv[])
 
   // --- Parse Arguments ---
   CLI11_PARSE (app, argc, argv);
+
+  const auto eq = add_options.message_hex.find ('=');
+  if (eq != std::string::npos) {
+    if (!key_file.empty() || !test_key.empty())
+      die (1, "cannot combine KEYFILE=... with --key or --test-key\n");
+    key_file = add_options.message_hex.substr (0, eq);
+    if (key_file.empty())
+      die (1, "expected KEYFILE before '='\n");
+    add_options.message_hex.erase (0, eq + 1);
+  }
+  add_options.message_hex = payload_hex (add_options.message_hex, eq != std::string::npos);
 
   // --- Handle Global Options ---
   if (!key_file.empty()) {

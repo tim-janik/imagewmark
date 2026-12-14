@@ -54,7 +54,7 @@ imagewmark_add_options (CLI::App &app, AddOptions &opt)
   CLI::App *add_cmd = app.add_subcommand ("add", "Embed a 128-bit watermark into an image");
   add_cmd->add_option ("input_img", opt.input_img, "Image into which the message is to be embedded")->required();
   add_cmd->add_option ("output_img", opt.output_img, "Image with embedded watermark message")->required();
-  add_cmd->add_option ("message_hex", opt.message_hex, "Message bits to embed (max 128)")->required();
+  add_cmd->add_option ("message_hex", opt.message_hex, "[a-fA-F0-9]+, KEYFILE=[a-fA-F0-9]{32} or KEYFILE=serial:[1-9][0-9]* (serial < 2^64)")->required();
   add_cmd->add_option ("-s,--strength", opt.strength, "Strength for embedded watermark")->default_val (opt.strength);
   add_cmd->add_option ("-d,--dynamic-zoom", opt.dynamic_zoom, "Zoom watermark depending on image size")->default_val (opt.dynamic_zoom);
   add_cmd->add_option ("-z,--zoom", opt.zoom, "Set zoom factor for watermark")->default_val (opt.zoom);
@@ -595,7 +595,7 @@ command_add (const AddOptions &opt)
   const VImage &host = loaded.img;
 
   // Message → payload → ECC → reshape to 16 × 16 matrix
-  const std::vector<bool> payload = parse_payload (opt.message_hex.empty() ? "0" : opt.message_hex);
+  const std::vector<bool> payload = parse_payload (opt.message_hex);
   if (opt.verbose) {
     dprintf (2, "%s: loaded: %dx%d\n", opt.input_img.c_str(), host.width(), host.height());
     dprintf (2, "Message: %s\n", bits_to_hex (payload).c_str());
