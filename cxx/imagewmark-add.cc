@@ -77,7 +77,7 @@ main (int argc, char *argv[])
 
   // --- Global Options ---
   std::string key_file;
-  app.add_option ("--key", key_file, "Load watermarking key from file");
+  app.add_option ("--key", key_file, "Load watermarking key from file")->type_name ("KEYFILE");
 
   std::string test_key;
   app.add_option ("--test-key", test_key, "Specify test key (for debugging only, insecure)");
