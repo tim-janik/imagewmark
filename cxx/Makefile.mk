@@ -14,13 +14,14 @@ CCACHE		?= $(shell command -v ccache >/dev/null 2>&1 && echo ccache)
 # Dependency tracking
 include $(wildcard ./*.d ./*/*.d)
 
-# == OpenCV4 ==
-cxx/opencv4.cflags != pkg-config --cflags opencv4
-cxx/opencv4.libs   != pkg-config --libs opencv4
-# Minimal required libs: cxx/opencv4.libs := -lgcrypt -lOpenImageIO -lopencv_core -lopencv_imgproc -lopencv_imgcodecs
-ifeq ($(cxx/opencv4.cflags)$(cxx/opencv4.libs),)
-$(error Failed to find OpenCV4 (opencv4.pc) via pkg-config)
+# == OpenCV 4 or 5 ==
+# Prefer opencv4.pc, fall back to opencv5.pc; configure one with: make OPENCV_PC=opencv5
+cxx/opencv.pc	!= for pc in $(or $(OPENCV_PC), opencv5 opencv4) ; do pkg-config --exists $$pc && { echo $$pc && break ; } ; done
+ifeq ($(cxx/opencv.pc),)
+$(error Failed to find OpenCV via pkg-config)
 endif
+cxx/opencv.cflags != pkg-config --cflags $(cxx/opencv.pc)
+cxx/opencv.libs	  != pkg-config --libs $(cxx/opencv.pc)
 
 # == libvips ==
 cxx/libvips.cflags != pkg-config --cflags vips-cpp
@@ -69,7 +70,7 @@ ALL_TARGETS += cxx/imagewmark
 # == cxx/wmops (get and helpers) ==
 cxx/wmops.sources := cxx/wmops.cc cxx/utils.cc cxx/random.cc cxx/convcode.cc cxx/jpeg_quality.cc
 cxx/wmops.objects := $(cxx/wmops.sources:.cc=.o)
-cxx/wmops.LIBS    := $(cxx/opencv4.libs)
+cxx/wmops.LIBS    := $(cxx/opencv.libs)
 $(cxx/wmops.objects): $(CXXDEPS)
 cxx/wmops: $(cxx/wmops.objects) cxx/version.o
 	$(QGEN)
@@ -79,8 +80,8 @@ ALL_TARGETS += cxx/wmops
 # == cxx/peaks2grid ==
 cxx/peaks2grid.sources := cxx/peaks2grid.cc
 cxx/peaks2grid.objects := $(cxx/peaks2grid.sources:.cc=.o)
-cxx/peaks2grid.cc.FLAGS := $(cxx/opencv4.cflags)
-cxx/peaks2grid.LIBS     := $(cxx/opencv4.libs)
+cxx/peaks2grid.cc.FLAGS := $(cxx/opencv.cflags)
+cxx/peaks2grid.LIBS     := $(cxx/opencv.libs)
 cxx/peaks2grid: $(cxx/peaks2grid.objects) cxx/version.o
 	$(QGEN)
 	$Q $(LINK) cxx/version.o $(cxx/peaks2grid.objects) $(LDLIBS) $($@.LIBS) -o $@ -Wl,--print-map >$@.map
@@ -89,8 +90,8 @@ ALL_TARGETS += cxx/peaks2grid
 # == cxx/cornersync ==
 cxx/cornersync.sources := cxx/cornersync.cc
 cxx/cornersync.objects := $(cxx/cornersync.sources:.cc=.o)
-cxx/cornersync.cc.FLAGS := $(cxx/opencv4.cflags)
-cxx/cornersync.LIBS     := $(cxx/opencv4.libs)
+cxx/cornersync.cc.FLAGS := $(cxx/opencv.cflags)
+cxx/cornersync.LIBS     := $(cxx/opencv.libs)
 cxx/cornersync: $(cxx/cornersync.objects) cxx/version.o
 	$(QGEN)
 	$Q $(LINK) cxx/version.o $(cxx/cornersync.objects) $(LDLIBS) $($@.LIBS) -o $@ -Wl,--print-map >$@.map
