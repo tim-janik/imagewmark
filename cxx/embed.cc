@@ -60,11 +60,12 @@ imagewmark_add_options (CLI::App &app, AddOptions &opt)
   add_cmd->add_option ("-z,--zoom", opt.zoom, "Set zoom factor for watermark")->default_val (opt.zoom);
   add_cmd->add_flag ("--trace-psnr", opt.trace_psnr, "Compute PSNR");
   add_cmd->add_flag ("--trace-quality", opt.trace_quality, "Compute quality metrics");
+  add_cmd->add_flag ("-v,--verbose", opt.verbose, "Show progress, use -vv for unfiltered debug output");
   add_cmd->add_flag ("--py", "Delegate to Python implementation");
   return add_cmd;
 }
 
-[[maybe_unused]] static std::string
+static std::string
 bits_to_hex (const std::vector<bool> &bits)
 {
   std::vector<uint8_t> packed_bits; // np.packbits
@@ -595,7 +596,10 @@ command_add (const AddOptions &opt)
 
   // Message → payload → ECC → reshape to 16 × 16 matrix
   const std::vector<bool> payload = parse_payload (opt.message_hex.empty() ? "0" : opt.message_hex);
-  // dprintf (2, "Message: %s\n", bits_to_hex (payload).c_str());
+  if (opt.verbose) {
+    dprintf (2, "%s: loaded: %dx%d\n", opt.input_img.c_str(), host.width(), host.height());
+    dprintf (2, "Message: %s\n", bits_to_hex (payload).c_str());
+  }
   const std::vector<bool> encoded = convcode_encode (payload);
   const int Ldim = Config::payload_rows;                 // 16
   assert (Config::payload_rows == Config::payload_cols); // need square payload
@@ -714,6 +718,8 @@ command_add (const AddOptions &opt)
 
   // Write the result
   save_host_image (watermarked, opt.output_img, opt.input_img);
+  if (opt.verbose)
+    dprintf (2, "%s: written: %dx%d\n", opt.output_img.c_str(), watermarked.width(), watermarked.height());
 }
 
 // Use libvips for image input and output. Accept its format and metadata limits.
@@ -744,10 +750,13 @@ silence_libvips_warnings (const gchar *log_domain, GLogLevelFlags log_level,
 int
 imagewmark_add (const AddOptions &options)
 {
+  if (options.verbose >= 2)
+    g_setenv ("G_MESSAGES_DEBUG", "all", TRUE);
   if (VIPS_INIT (argv0 ? argv0 : "imagewmark") != 0)
     die (1, "failed to initialize libvips: %s", vips_error_buffer());
   std::atexit (vips_shutdown);
-  g_log_set_handler ("VIPS", G_LOG_LEVEL_WARNING, silence_libvips_warnings, nullptr);
+  if (options.verbose < 2)
+    g_log_set_handler ("VIPS", G_LOG_LEVEL_WARNING, silence_libvips_warnings, nullptr);
   add_config.prng_wm_pattern = new Random (0, Random::Stream::wm_pattern);
   add_config.prng_wm_mask = new Random (0, Random::Stream::wm_mask);
   try {

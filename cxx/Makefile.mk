@@ -133,13 +133,16 @@ cxx/check-add--cxx-768: .version imagewmark cxx/peaks2grid cxx/cornersync
 	$Q set -Ee ; tmpdir=$$(mktemp -d) ; \
 		trap 'rm -rf "$$tmpdir"' EXIT ; \
 		printf 'sentinel\n' > "$$tmpdir/out.png" ; \
-		! ./cxx/imagewmark add "$$tmpdir/missing" "$$tmpdir/out.png" $(src/watermark) >/dev/null 2>&1 ; \
+		! ./cxx/imagewmark add "$$tmpdir/missing" "$$tmpdir/out.png" $(src/watermark) 2>"$$tmpdir/default" ; \
+		! ./cxx/imagewmark add -vv "$$tmpdir/missing" "$$tmpdir/out.png" $(src/watermark) >"$$tmpdir/debug" 2>&1 ; \
+		grep -q 'error processing' "$$tmpdir/default" && grep -q 'error processing' "$$tmpdir/debug" || exit 1 ; \
 		grep -qx sentinel "$$tmpdir/out.png" ; \
 		printf 'invalid image\n' > "$$tmpdir/invalid" ; \
 		! ./cxx/imagewmark add "$$tmpdir/invalid" "$$tmpdir/out.png" $(src/watermark) >/dev/null 2>&1 ; \
 		grep -qx sentinel "$$tmpdir/out.png" ; \
 		chmod 640 $@.png ; \
-		./cxx/imagewmark add $@.png "$$tmpdir/out.png" $(src/watermark) ; \
+		./cxx/imagewmark add -v $@.png "$$tmpdir/out.png" $(src/watermark) 2>"$$tmpdir/verbose" ; \
+		grep -q ': written:' "$$tmpdir/verbose" ; \
 		test "$$(stat -c %a "$$tmpdir/out.png")" = 640 ; \
 		long_name=$$(printf '%0250d' 0).png ; \
 		./cxx/imagewmark add $@.png "$$tmpdir/$$long_name" $(src/watermark) ; \
