@@ -752,11 +752,11 @@ imagewmark_add (const AddOptions &options)
 {
   if (options.verbose >= 2)
     g_setenv ("G_MESSAGES_DEBUG", "all", TRUE);
+  else
+    g_log_set_handler ("VIPS", G_LOG_LEVEL_WARNING, silence_libvips_warnings, nullptr);
   if (VIPS_INIT (argv0 ? argv0 : "imagewmark") != 0)
     die (1, "failed to initialize libvips: %s", vips_error_buffer());
   std::atexit (vips_shutdown);
-  if (options.verbose < 2)
-    g_log_set_handler ("VIPS", G_LOG_LEVEL_WARNING, silence_libvips_warnings, nullptr);
   add_config.prng_wm_pattern = new Random (0, Random::Stream::wm_pattern);
   add_config.prng_wm_mask = new Random (0, Random::Stream::wm_mask);
   try {
