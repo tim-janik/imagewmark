@@ -50,7 +50,7 @@ jobs:
           texlive-fonts-recommended lmodern \
           python3-numpy python3-scipy python3-matplotlib python3-imageio \
           python3-opencv python3-skimage jq
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: tests/images-cache
         key: image-tests-${{ hashFiles('tests/fetch-images.sh') }}

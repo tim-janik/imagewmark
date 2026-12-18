@@ -37,6 +37,15 @@ To build and run imagewmark, the following package dependencies need to be provi
 	  libvips-dev \
 	  python3-numpy python3-scipy python3-matplotlib python3-imageio \
 	  python3-opencv python3-skimage libopencv-dev
+
+On Arch Linux, install the packages with:
+
+	sudo pacman -S --needed base-devel git wget libgcrypt openimageio libvips \
+	  opencv python-opencv python-numpy python-scipy python-matplotlib \
+	  python-imageio python-scikit-image pandoc-cli imagemagick
+
+Build and install:
+
 	# Build C++ binaries and auxillary files
 	make
 	# Test invocation
