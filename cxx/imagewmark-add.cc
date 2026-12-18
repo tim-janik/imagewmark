@@ -69,7 +69,7 @@ payload_hex (const std::string &value, bool keyed)
     const auto end = value.data() + value.size();
     uint64_t serial;
     const auto result = std::from_chars (begin, end, serial);
-    if (result.ec != std::errc() || result.ptr != end || *begin == '0')
+    if (result.ec != std::errc() || result.ptr != end || (*begin == '0' && begin[1]))
       die (1, "expected a positive decimal serial below 2^64 without leading zeros\n");
     return string_printf ("%032" PRIx64, serial);
   }

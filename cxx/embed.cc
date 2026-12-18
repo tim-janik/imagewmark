@@ -54,7 +54,7 @@ imagewmark_add_options (CLI::App &app, AddOptions &opt)
   CLI::App *add_cmd = app.add_subcommand ("add", "Embed a 128-bit watermark into an image");
   add_cmd->add_option ("input_img", opt.input_img, "Image into which the message is to be embedded")->required();
   add_cmd->add_option ("output_img", opt.output_img, "Image with embedded watermark message")->required();
-  add_cmd->add_option ("message_hex", opt.message_hex, "[a-fA-F0-9]+, KEYFILE=[a-fA-F0-9]{32} or KEYFILE=serial:[1-9][0-9]* (serial < 2^64)")->required();
+  add_cmd->add_option ("message_hex", opt.message_hex, "[a-fA-F0-9]+, KEYFILE=[a-fA-F0-9]{32} or KEYFILE=serial:[0-9]+ (serial < 2^64)")->required();
   add_cmd->add_option ("-s,--strength", opt.strength, "Strength for embedded watermark")->default_val (opt.strength);
   add_cmd->add_option ("-d,--dynamic-zoom", opt.dynamic_zoom, "Zoom watermark depending on image size")->default_val (opt.dynamic_zoom);
   add_cmd->add_option ("-z,--zoom", opt.zoom, "Set zoom factor for watermark")->default_val (opt.zoom);
