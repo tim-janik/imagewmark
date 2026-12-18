@@ -4,6 +4,7 @@
 #include "convcode.hh"
 #include "jpeg_quality.hh"
 #include "version.hh"
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <stdio.h>
 
@@ -110,8 +111,9 @@ main (int argc, char *argv[])
       fflush (stdout);
     }
   } else if (cmd_gen_key->parsed()) {
-    FILE *f = fopen (gen_key_outfile.c_str(), "w");
-    if (!f || fchmod (fileno (f), 0600) < 0 || // secret key file must only user-readable
+    int fd = open (gen_key_outfile.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600); // create with 0600
+    FILE *f = fd < 0 ? nullptr : fdopen (fd, "w");
+    if (!f || fchmod (fd, 0600) < 0 ||                              // change existing files to 0600
         fprintf (f, "# watermarking key for imagewmark\n\nkey %s\n", Random::gen_key().c_str()) < 0 ||
         fclose (f) < 0)
       die (5, "failed to create `%s`: %s\n", gen_key_outfile.c_str(), strerror (errno));
