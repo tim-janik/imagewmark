@@ -32,6 +32,9 @@ xdg-open /tmp/iwmtest/report.pdf
 
 The `fetch-images.sh` script gathers images from Github sources, suitable as
 test suite images, plus some test patterns into `tests/images/`.
+The daily Image-Tests CI workflow runs the test suite on these images and fails
+if the input count changes or the average Match in `report.md` drops below a
+threshold.
 
 ## Inspecting results.txt
 
