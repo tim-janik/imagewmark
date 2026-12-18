@@ -88,7 +88,7 @@ if test -z "$SELECTED"; then
   exit 0
 fi
 
-command -v convert >/dev/null || die "missing tool: convert"
+IMCONVERT=${IMCONVERT:-convert}
 if test -n "$FETCH"; then
   command -v curl >/dev/null || die "missing tool: curl"
   mkdir -p "$CACHEDIR"
@@ -123,7 +123,7 @@ prepare()
   local tmp="$IMAGEDIR/$stem-$size.tmp.$ext"
   if (( size < native )); then
     echo "  RESIZE  ${dst##*/}"
-    convert "$src" -resize "${size}x${size}" -quality 92 "$tmp"
+    $IMCONVERT "$src" -resize "${size}x${size}" -quality 92 "$tmp"
   else
     echo "  KEEP    ${dst##*/}"
     cp "$src" "$tmp"
@@ -151,7 +151,7 @@ make_image()
   fi
   echo "  GENERATE $out"
   local tmp="$dst.tmp.${dst##*.}"
-  convert -size "$geometry" "$@" "$tmp"
+  $IMCONVERT -size "$geometry" "$@" "$tmp"
   mv "$tmp" "$dst"
 }
 
@@ -222,7 +222,7 @@ make_svg()
   echo "  GENERATE $out"
   local tmp="$dst.tmp.${dst##*.}"
   # example01.svg is 400x400: render it at 2x density instead of upscaling a raster
-  convert -density 192 "$SRCDIR/example01.svg" \
+  $IMCONVERT -density 192 "$SRCDIR/example01.svg" \
 	  -background white -alpha remove -alpha off "$tmp"
   mv "$tmp" "$dst"
 }

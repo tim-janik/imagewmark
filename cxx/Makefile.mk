@@ -113,7 +113,7 @@ check: cxx/check
 # == test add --py ==
 cxx/check-add--py-768: .version imagewmark cxx/peaks2grid cxx/cornersync
 	$Q echo '  CHECK   ' $@
-	$Q convert tests/example01.svg -resize 768 $@.png
+	$Q $(IMCONVERT) tests/example01.svg -resize 768 $@.png
 	$Q ./cxx/imagewmark add --py $@.png $@.wm.png $(src/watermark)
 	$Q ./imagewmark get $@.wm.png --json $@.json
 	$Q grep -qE '\b$(src/watermark)\b' $@.json || \
@@ -125,7 +125,7 @@ cxx/check-add--py-768: .version imagewmark cxx/peaks2grid cxx/cornersync
 # == test add --cxx ==
 cxx/check-add--cxx-768: .version imagewmark cxx/peaks2grid cxx/cornersync
 	$Q echo '  CHECK   ' $@
-	$Q convert tests/example01.svg -resize 768 $@.png
+	$Q $(IMCONVERT) tests/example01.svg -resize 768 $@.png
 	$Q ./cxx/imagewmark add $@.png $@.wm.png $(src/watermark)
 	$Q ./imagewmark get $@.wm.png --json $@.json
 	$Q grep -qE '\b$(src/watermark)\b' $@.json || \

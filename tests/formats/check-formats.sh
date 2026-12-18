@@ -188,10 +188,10 @@ if command -v vips >/dev/null 2>&1; then
   $IMCONVERT rgba16a.png -depth 16 rgba16a.tif
   vips cast base16.tif f32.v float && vips linear f32.v f32.tif 0.00001525902189669642 0
   vips cast rgba16a.tif f32a.v float && vips linear f32a.v f32a.tif 0.00001525902189669642 0
-  vips colourspace base8.png lab.tif lab
+  vips colourspace base8.png 'lab.tif[profile=srgb]' lab
   vips colourspace base8.png xyz.tif xyz
-  printf 'stale profile' > stale.icc
-  vips LabS2LabQ lab.tif 'labq.tif[profile=stale.icc]'
+  # Native VIPS keeps the LabQ interpretation and stale profile; TIFF can mislabel LabQ as Lab.
+  vips Lab2LabQ lab.tif labq.v
 fi
 
 # == 2. watermark every fixture ==
@@ -215,7 +215,7 @@ if command -v vips >/dev/null 2>&1; then
   "$IMAGEWMARK" add f32a.tif out_f32a.png "$WATERMARK"     # float+alpha to 8-bit PNG
   "$IMAGEWMARK" add lab.tif out_lab.tif "$WATERMARK"
   "$IMAGEWMARK" add xyz.tif out_xyz.png "$WATERMARK"
-  "$IMAGEWMARK" add labq.tif out_labq.png "$WATERMARK"
+  "$IMAGEWMARK" add labq.v out_labq.png "$WATERMARK"
 fi
 
 # == 3. pixel format, colorspace and alpha checks ==
@@ -269,7 +269,7 @@ check_opt vips 'Lab colors preserved' vips_fidelity lab.tif out_lab.tif 0.05
 check_opt vips 'XYZ output is sRGB' colorspace_grep out_xyz.png srgb
 check_opt vips 'XYZ output is 16-bit' depth_is out_xyz.png 16
 check_opt vips 'XYZ colors preserved' vips_fidelity xyz.tif out_xyz.png 0.05
-check_opt vips,vipsheader 'LabQ conversion drops stale ICC profile' profile_removed labq.tif out_labq.png
+check_opt vips,vipsheader 'LabQ conversion drops stale ICC profile' profile_removed labq.v out_labq.png
 
 # == 4. watermark decodability ==
 # get/OpenCV cannot read 5-channel CMYK TIFFs nor 32-bit float TIFFs, so CMYKA

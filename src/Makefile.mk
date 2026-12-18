@@ -6,10 +6,10 @@ src/watermark       := fedcba98765432100123456789abcdef
 define CHECK_RESOLUTION
 src/check-py-$1:
 	$(Q) echo '  CHECK   ' $$@
-	$(Q) convert tests/example01.svg -resize $1 $$@.png
+	$(Q) $(IMCONVERT) tests/example01.svg -resize $1 $$@.png
 	$(Q) src/imagewmark.py add $$@.png $$@.wm.png $(src/watermark)
 	$(Q) test $1 -gt 2048 \
-	|| { convert $$@.wm.png -resize 1024 $$@.small.png && mv $$@.small.png $$@.wm.png ; }
+	|| { $(IMCONVERT) $$@.wm.png -resize 1024 $$@.small.png && mv $$@.small.png $$@.wm.png ; }
 	$(Q) ./imagewmark get $$@.wm.png --json $$@.json
 	$(Q) grep -qE '\b$(src/watermark)\b' $$@.json || \
 		{ echo "$$@.png: failed to detect watermark" >&2 ; false ; }
@@ -19,10 +19,10 @@ src/check-py-$1:
 src/check: src/check-py-$1
 src/check-cxx-$1:
 	$(Q) echo '  CHECK   ' $$@
-	$(Q) convert tests/example01.svg -resize $1 $$@.png
+	$(Q) $(IMCONVERT) tests/example01.svg -resize $1 $$@.png
 	$(Q) ./cxx/imagewmark add $$@.png $$@.wm.png $(src/watermark)
 	$(Q) test $1 -gt 2048 \
-	|| { convert $$@.wm.png -resize 1024 $$@.small.png && mv $$@.small.png $$@.wm.png ; }
+	|| { $(IMCONVERT) $$@.wm.png -resize 1024 $$@.small.png && mv $$@.small.png $$@.wm.png ; }
 	$(Q) ./imagewmark get $$@.wm.png --json $$@.json
 	$(Q) grep -qE '\b$(src/watermark)\b' $$@.json || \
 		{ echo "$$@.png: failed to detect watermark" >&2 ; false ; }

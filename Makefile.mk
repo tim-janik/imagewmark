@@ -19,8 +19,10 @@ QECHO		 = @QECHO() { Q1="$$1"; shift; QR="$$*"; QOUT=$$(printf '  %-8s ' "$$Q1" 
 QCHECK		 = $(QECHO) CHECK $@
 QOK		 = $(QECHO) OK $@
 PANDOC		:= pandoc
+IMCONVERT	:= $(shell command -v magick || echo convert)
 CLEANDIRS	:=
 CLEANFILES	 = $(ALL_TARGETS)
+export IMCONVERT
 
 # == Paths ==
 # Installation locations
@@ -72,7 +74,7 @@ INSTALLED_IMAGEWMARK := $(PRJDIR)/imagewmark
 installcheck:
 	@$(eval TDIR != mktemp --tmpdir -d iwm.XXXXXX)
 	$(QGEN)
-	$Q convert tests/example01.svg $(TDIR)/iwmtest01.png
+	$Q $(IMCONVERT) tests/example01.svg $(TDIR)/iwmtest01.png
 	$Q cd $(TDIR) && $(INSTALLED_IMAGEWMARK) add iwmtest01.png iwmtest01wm.png 1234abcd00
 	$Q cd $(TDIR) && $(INSTALLED_IMAGEWMARK) get --cornersync=on  iwmtest01wm.png >wm-cs.out && fgrep -q 1234abcd00 wm-cs.out
 	$Q cd $(TDIR) && $(INSTALLED_IMAGEWMARK) get --cornersync=off iwmtest01wm.png >wm-nc.out && fgrep -q 1234abcd00 wm-nc.out
