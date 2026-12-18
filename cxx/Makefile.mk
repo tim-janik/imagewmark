@@ -9,7 +9,7 @@ CXXFLAGS	:= -Wall -O3 -g
 LDLIBS		:= -lOpenImageIO -lOpenImageIO_Util -lgcrypt
 CXXDEPS		:=
 LINK		 = $(CXX) $(CXXSTD) $(LDFLAGS)
-CCACHE		?= $(if $(CCACHE_DIR), ccache)
+CCACHE		?= $(shell command -v ccache >/dev/null 2>&1 && echo ccache)
 
 # Dependency tracking
 include $(wildcard ./*.d ./*/*.d)
