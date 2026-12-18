@@ -75,6 +75,8 @@ payload_hex (const std::string &value, bool keyed)
   }
   if (keyed && value.size() != 32)
     die (1, "expected exactly 32 hex digits or serial:N after KEYFILE=\n");
+  if (value.size() > 32)
+    die (1, "expected at most 32 hex digits (128 bits)\n");
   if (value.empty() || value.find_first_not_of ("0123456789abcdefABCDEF") != std::string::npos)
     die (1, "expected hex digits [a-fA-F0-9]+\n");
   return value;
