@@ -51,9 +51,9 @@ compilecxxflags = $(CXXFLAGS) $(EXTRA_FLAGS) $($<.FLAGS) $($@.FLAGS) -MQ $@ -MMD
 CLEANFILES += cxx/*.o cxx/*.o.d cxx/*.map
 
 cxx/version_deps != test -e .git && git rev-parse --git-path HEAD --git-path logs/HEAD --git-path refs/tags --git-path packed-refs  || true
-cxx/version.o: .version cxx/version.hh cxx/Makefile.mk $(wildcard $(cxx/version_deps))
+cxx/version.o: version.sh cxx/version.hh cxx/Makefile.mk $(wildcard $(cxx/version_deps))
 	$(QECHO) CXX $@
-	$Q printf '#include "version.hh"\nconst char imagewmark_version[] = "%s";\n' '$(patsubst v%,%,$(version_info))' \
+	$Q printf '#include "version.hh"\nconst char imagewmark_version[] = "%s";\n' '$(version)' \
 	  | $(CXX) $(CXXSTD) $(compiledefs) $(CXXFLAGS) $(EXTRA_FLAGS) -I cxx -x c++ -c -o $@ -
 
 # == cxx/imagewmark (add only) ==
@@ -111,7 +111,7 @@ cxx/check: cxx/test-convcode-check cxx/test-jpeg-quality
 check: cxx/check
 
 # == test add --py ==
-cxx/check-add--py-768: .version imagewmark cxx/peaks2grid cxx/cornersync
+cxx/check-add--py-768: version.sh imagewmark cxx/peaks2grid cxx/cornersync
 	$Q echo '  CHECK   ' $@
 	$Q $(IMCONVERT) tests/example01.svg -resize 768 $@.png
 	$Q ./cxx/imagewmark add --py $@.png $@.wm.png $(src/watermark)
@@ -123,7 +123,7 @@ cxx/check-add--py-768: .version imagewmark cxx/peaks2grid cxx/cornersync
 .PHONY: cxx/check-add--py-768
 
 # == test add --cxx ==
-cxx/check-add--cxx-768: .version imagewmark cxx/peaks2grid cxx/cornersync
+cxx/check-add--cxx-768: version.sh imagewmark cxx/peaks2grid cxx/cornersync
 	$Q echo '  CHECK   ' $@
 	$Q $(IMCONVERT) tests/example01.svg -resize 768 $@.png
 	$Q ./cxx/imagewmark add $@.png $@.wm.png $(src/watermark)
