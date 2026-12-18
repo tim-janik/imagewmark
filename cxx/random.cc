@@ -165,6 +165,30 @@ Random::die_on_error (const char *func, gcry_error_t err)
 }
 
 void
+Random::crypt_payload (vector<int>& bits, bool encrypt)
+{
+  assert (bits.size() == 128);
+  Random random (0, Stream::wm_payload);
+  unsigned char key[16];
+  uint64_to_buffer (random(), key);
+  uint64_to_buffer (random(), key + 8);
+
+  // Either: gcry_cipher_hd_t cipher; gcry_cipher_open (&cipher, GCRY_CIPHER_AES128, GCRY_CIPHER_MODE_ECB, 0)); ... gcry_cipher_close (cipher);
+  auto cipher = random.seed_cipher; // Or: just repurpose the now-unused seed_cipher
+  random.die_on_error ("gcry_cipher_setkey", gcry_cipher_setkey (cipher, key, sizeof key));
+
+  unsigned char block[16] = {};
+  for (size_t i = 0; i < bits.size(); i++)
+    block[i / 8] |= bits[i] << (7 - i % 8);
+  if (encrypt)
+    random.die_on_error ("gcry_cipher_encrypt", gcry_cipher_encrypt (cipher, block, sizeof block, nullptr, 0));
+  else
+    random.die_on_error ("gcry_cipher_decrypt", gcry_cipher_decrypt (cipher, block, sizeof block, nullptr, 0));
+  for (size_t i = 0; i < bits.size(); i++)
+    bits[i] = (block[i / 8] >> (7 - i % 8)) & 1;
+}
+
+void
 Random::set_global_test_key (std::string testkey)
 {
   vector<unsigned char> key = hex_str_to_vec (testkey);

@@ -32,6 +32,7 @@ public:
     wm_mask     = 2,
     wm_convcode = 3,
     img_comment = 4,
+    wm_payload  = 5,
   };
 private:
   gcry_cipher_hd_t           aes_ctr_cipher = nullptr;
@@ -68,6 +69,7 @@ public:
       }
   }
 
+  static void        crypt_payload (std::vector<int>& bits, bool encrypt);
   static void        set_global_test_key (std::string testkey);
   static void        load_global_key (const std::string& key_file);
   static std::string gen_key();

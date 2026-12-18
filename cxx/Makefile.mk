@@ -133,6 +133,8 @@ cxx/check-add--cxx-768: .version imagewmark cxx/peaks2grid cxx/cornersync
 	$Q set -Ee ; tmpdir=$$(mktemp -d) ; \
 		trap 'rm -rf "$$tmpdir"' EXIT ; \
 		printf 'sentinel\n' > "$$tmpdir/out.png" ; \
+		./cxx/imagewmark add $@.png "$$tmpdir/out.png" 000000000000000000000000000000012 2>"$$tmpdir/oversize" && exit 1 ; \
+		grep -q 'at most 32 hex digits' "$$tmpdir/oversize" ; \
 		! ./cxx/imagewmark add "$$tmpdir/missing" "$$tmpdir/out.png" $(src/watermark) 2>"$$tmpdir/default" ; \
 		! ./cxx/imagewmark add -vv "$$tmpdir/missing" "$$tmpdir/out.png" $(src/watermark) >"$$tmpdir/debug" 2>&1 ; \
 		grep -q 'error processing' "$$tmpdir/default" && grep -q 'error processing' "$$tmpdir/debug" || exit 1 ; \

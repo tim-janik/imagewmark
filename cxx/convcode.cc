@@ -356,6 +356,7 @@ convcode_encode (const std::vector<float> &bits)
   for (auto b: bits)
     ibits.push_back (b > 0.5);
 
+  Random::crypt_payload (ibits, true);
   return randomize_bit_order (puncture (conv_encode (ibits), puncture_pattern), true);
 }
 
@@ -367,7 +368,7 @@ convcode_decode (const std::vector<float> &bits, double *normalized_error)
   float error = 0;
   const std::vector<float> rbits = randomize_bit_order (bits, false);
   const std::vector<float> pbits = un_puncture (rbits, puncture_pattern);
-  const std::vector<int> ibits = conv_decode_soft (pbits, puncture_pattern, &error);
+  std::vector<int> ibits = conv_decode_soft (pbits, puncture_pattern, &error);
 
   /* this is trial-and-error normalized:
    *  - sqrt (error) is the estimated stddev of the noise added to the signal
@@ -376,5 +377,6 @@ convcode_decode (const std::vector<float> &bits, double *normalized_error)
    */
   if (normalized_error)
     *normalized_error = sqrt (error) * 2;
+  Random::crypt_payload (ibits, false);
   return ibits;
 }
