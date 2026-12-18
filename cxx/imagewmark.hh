@@ -22,6 +22,7 @@ struct AddOptions {
   float       dynamic_zoom   = -1.0;    // --dynamic-zoom
   bool        trace_psnr     = false;   // --trace-psnr
   bool        trace_quality  = false;   // --trace-quality
+  int         verbose        = 0;       // --verbose
 };
 int       imagewmark_add         (const AddOptions &options);
 CLI::App* imagewmark_add_options (CLI::App &app, AddOptions &options);
