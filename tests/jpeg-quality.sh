@@ -52,18 +52,19 @@ expect_fallback empty ''
 expect_fallback one-byte '\377'
 expect_fallback truncated-dqt '\377\330\377\333\000\103\000'
 
-convert -size 200x200 plasma:fractal "$tmpdir/source.png"
+IMCONVERT=${IMCONVERT:-convert}
+$IMCONVERT -size 200x200 plasma:fractal "$tmpdir/source.png"
 expect_exact "$tmpdir/source.png" -1
 for q in 51 76 97 ; do
-  convert "$tmpdir/source.png" -quality "$q" "$tmpdir/im_q$q.jpg"
+  $IMCONVERT "$tmpdir/source.png" -quality "$q" "$tmpdir/im_q$q.jpg"
   expect_quality "$tmpdir/im_q$q.jpg" "$q"
 done
 
-convert "$tmpdir/source.png" -quality 73 -interlace Plane "$tmpdir/im_prog_q76.jpg"
+$IMCONVERT "$tmpdir/source.png" -quality 73 -interlace Plane "$tmpdir/im_prog_q76.jpg"
 expect_quality "$tmpdir/im_prog_q76.jpg" 73
-convert "$tmpdir/source.png" -colorspace Gray -quality 84 "$tmpdir/im_gray_q80.jpg"
+$IMCONVERT "$tmpdir/source.png" -colorspace Gray -quality 84 "$tmpdir/im_gray_q80.jpg"
 expect_quality "$tmpdir/im_gray_q80.jpg" 84
-convert "$tmpdir/source.png" -colorspace CMYK -quality 87 "$tmpdir/im_cmyk_q80.jpg"
+$IMCONVERT "$tmpdir/source.png" -colorspace CMYK -quality 87 "$tmpdir/im_cmyk_q80.jpg"
 expect_quality "$tmpdir/im_cmyk_q80.jpg" 87
 
 printf '%b' '\377\330\377\341\372\002' > "$tmpdir/large-app1.jpg"
